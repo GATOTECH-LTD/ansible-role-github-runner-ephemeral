@@ -1,24 +1,8 @@
 ---
-- name: Install dependencies
+- name: Install dependencies on Debian 12/13 and/or Ubuntu 24/26 only
   become: true
-  ansible.builtin.package:
-    pkg:
-      - uidmap
-      - dbus-user-session
-      - slirp4netns
-      - jq
-      - fuse-overlayfs
-      - acl
-      - ca-certificates
-      - curl
-    state: present
-    update_cache: true
-  when: (ansible_distribution == "Debian" and ansible_distribution_major_version == "11")
-
-- name: Install dependencies on Debian Bookworm
-  become: true
-  ansible.builtin.package:
-    pkg:
+  ansible.builtin.apt:
+    name:
       - uidmap
       - dbus-user-session
       - slirp4netns
@@ -28,19 +12,7 @@
       - curl
     state: present
     update_cache: true
-  when: (ansible_distribution == "Debian" and ansible_distribution_major_version == "12")
-
-- name: Install dependencies on Ubuntu noble
-  become: true
-  ansible.builtin.package:
-    pkg:
-      - uidmap
-      - dbus-user-session
-      - slirp4netns
-      - jq
-      - acl
-      - ca-certificates
-      - curl
-    state: present
-    update_cache: true
-  when: (ansible_distribution == "Ubuntu" and ansible_distribution_major_version == "24")
+    cache_valid_time: 3600
+  when:
+    - (ansible_facts['distribution'] == 'Debian' and ansible_facts['distribution_major_version'] in ['12', '13'])
+      or (ansible_facts['distribution'] == 'Ubuntu' and ansible_facts['distribution_major_version'] in ['24', '26'])

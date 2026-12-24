@@ -34,26 +34,30 @@
   register: os_codename
   changed_when: false
 
-- name: Add Docker repository to apt sources for Debian
+- name: Add Docker repository to apt sources
   become: true
-  ansible.builtin.apt_repository:
-    repo: "deb [arch={{ system_arch.stdout }} signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/debian {{ os_codename.stdout }} stable"
-    filename: docker
+  ansible.builtin.deb822_repository:
+    name: docker
+    types:
+      - deb
+    uris: "https://download.docker.com/linux/{{ ansible_facts['distribution'] | lower }}"
+    suites:
+      - "{{ os_codename.stdout }}"
+    components:
+      - stable
+    architectures:
+      - "{{ system_arch.stdout }}"
+    signed_by: /etc/apt/keyrings/docker.asc
     state: present
-  when: (ansible_distribution == "Debian")
-
-- name: Add Docker repository to apt sources for Ubuntu
-  become: true
-  ansible.builtin.apt_repository:
-    repo: "deb [arch={{ system_arch.stdout }} signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu {{ os_codename.stdout }} stable"
-    filename: docker
-    state: present
-  when: (ansible_distribution == "Ubuntu")
+  register: docker_repo
+  when:
+    - ansible_facts['distribution'] in ['Debian', 'Ubuntu']
 
 - name: Update apt package index after adding Docker repository
   become: true
   ansible.builtin.apt:
     update_cache: true
+  when: docker_repo is changed
 
 - name: Install Docker packages
   become: true
